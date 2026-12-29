@@ -50,20 +50,18 @@ if ! printf '%s\n' "$releases" | grep -qxF "$tag"; then
   gh release create "$tag" --repo "$repo" --draft --verify-tag --title "$tag" --generate-notes
 fi
 
-url=$(asset apiUrl)
-if [ -z "$url" ]; then
+if [ -z "$(asset name)" ]; then
   make package
   # --clobber only replaces the remains of an interrupted upload here.
   gh release upload "$tag" "dist/$name" --repo "$repo" --clobber
-  url=$(asset apiUrl)
 fi
 # GitHub's own checksum: rebuilding the zip gives a different one.
 digest=$(asset digest)
 sha=${digest#sha256:}
-[ -n "$url" ] && [ "${#sha}" -eq 64 ] || fail "GitHub didn't report the uploaded zip's address and checksum; try again"
+[ "${#sha}" -eq 64 ] || fail "GitHub didn't report the uploaded zip's checksum; try again"
 gh release edit "$tag" --repo "$repo" --draft=false
 
-# A private release file can only be downloaded through its API address.
+url=https://github.com/$repo/releases/download/$tag/$name
 new=$(jq --arg url "$url" --arg sha "$sha" \
   '.plugins[0].source = {source: "archive", url: $url, sha256: $sha}' "$market")
 printf '%s\n' "$new" > "$market"

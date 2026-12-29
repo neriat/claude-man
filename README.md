@@ -10,21 +10,21 @@ macOS, cmux, and Claude Code (tested with 2.1.358).
 
 ## Install
 
-The repo is private, so you need the GitHub CLI signed in to an account that can read it (`gh auth login`, account `neriat`). From a clone:
-
 ```sh
-claude plugin marketplace add "$PWD"
+claude plugin marketplace add neriat/claude-man
 claude plugin install cman@cman
 ```
 
-This downloads the released zip and checks its SHA-256; nothing is compiled. Claude Code shows the command that reads your GitHub login and asks you to confirm it.
+This downloads the released zip and checks its SHA-256; nothing is compiled.
 
-To update after a new release, pull the clone, then:
+To update after a new release:
 
 ```sh
 claude plugin marketplace update cman
 claude plugin update cman@cman
 ```
+
+Then restart open sessions with `claude --resume`; they keep the old version until you do.
 
 ## Use
 

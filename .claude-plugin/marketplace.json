@@ -9,12 +9,11 @@
       "name": "cman",
       "source": {
         "source": "archive",
-        "url": "https://api.github.com/repos/neriat/claude-man/releases/assets/966881294",
+        "url": "https://github.com/neriat/claude-man/releases/download/v0.0.8/cman-0.0.8.zip",
         "sha256": "71f9f7006ff316ab6c011174640fcc039f0ffbcd6dd348607f71e9e7865e60a7"
       },
       "description": "Run a project from one manager session that delegates work to other Claude sessions in cmux tabs.",
-      "strict": false,
-      "headersHelper": "printf '{\"Authorization\":\"Bearer %s\",\"Accept\":\"application/octet-stream\"}' \"$(gh auth token --user neriat)\""
+      "strict": false
     }
   ]
 }
