@@ -7,7 +7,11 @@
   "plugins": [
     {
       "name": "cman",
-      "source": "./",
+      "source": {
+        "source": "archive",
+        "url": "https://api.github.com/repos/neriat/claude-man/releases/assets/963931535",
+        "sha256": "8449a5148e99d5b705302ddd3b9e384c40c71fd2250e917154ddb048f720b5f8"
+      },
       "description": "Run a project from one manager session that delegates work to other Claude sessions in cmux tabs.",
       "strict": false,
       "headersHelper": "printf '{\"Authorization\":\"Bearer %s\",\"Accept\":\"application/octet-stream\"}' \"$(gh auth token --user neriat)\""
