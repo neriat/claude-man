@@ -18,8 +18,10 @@ const usage = `usage: cman <command> [arguments]
   init  <project> --goal <text> [--repo <path>]...
   open  <slug> --project <p> --cwd <path> [--title <text>] [--worktree] [--verbatim]
   open  <slug> --project <p> --resume
+  attach <slug> --project <p> --session <session-id> [--title <text>]
+  detach <slug|session-id> [--project <p>]
   wait  <slug> --project <p> [--since <ms>] [--timeout <seconds>]
-  list  --project <p> [--all]
+  list  --project <p> [--all] [--claim]
   find  <query> --project <p> [--all]
   read  <slug|session-id> [--project <p>] [--last <n>]
   focus <slug|session-id> [--project <p>]
@@ -131,6 +133,34 @@ func run(args []string, out io.Writer) error {
 		}
 		return printJSON(out, res)
 
+	case "attach":
+		session := fs.String("session", "", "")
+		title := fs.String("title", "", "")
+		slug, err := one("slug")
+		if err != nil {
+			return err
+		}
+		p, err := loadProject(*project)
+		if err != nil {
+			return err
+		}
+		res, err := attachSession(p, slug, *session, *title)
+		if err != nil {
+			return err
+		}
+		return printJSON(out, res)
+
+	case "detach":
+		target, err := one("slug or session ID")
+		if err != nil {
+			return err
+		}
+		t, p, err := detachSession(*project, target)
+		if err != nil {
+			return err
+		}
+		return printJSON(out, map[string]string{"project": p.Name, "slug": t.Slug, "title": t.Title, "session_id": t.SessionID})
+
 	case "wait":
 		since := fs.Int64("since", time.Now().UnixMilli(), "")
 		timeout := fs.Int("timeout", 6*60*60, "")
@@ -153,6 +183,10 @@ func run(args []string, out io.Writer) error {
 
 	case "list", "find":
 		all := fs.Bool("all", false, "")
+		claim := new(bool)
+		if cmd == "list" {
+			fs.BoolVar(claim, "claim", false, "")
+		}
 		pos, err := parse(fs, args[1:])
 		if err != nil {
 			return err
@@ -165,8 +199,16 @@ func run(args []string, out io.Writer) error {
 			if len(pos) != 0 {
 				return errors.New("list takes no arguments besides flags")
 			}
-			if err := p.setManager(); err != nil {
+			// Listing is also how an outside session looks in, so without
+			// --claim it doesn't take the role from a running manager.
+			live, err := liveSessions()
+			if err != nil {
 				return err
+			}
+			if _, ok := live[p.manager()]; !ok || *claim {
+				if err := p.setManager(); err != nil {
+					return err
+				}
 			}
 			rows, err := listThreads(p, *all)
 			if err != nil {

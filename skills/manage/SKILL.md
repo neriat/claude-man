@@ -16,7 +16,7 @@ The user talks to you. Heavy work happens in **threads**: other Claude sessions,
 ## Start
 
 1. If no project was named, list `~/.claude-man/projects/` and ask which one, or whether to create a new one.
-2. Read `~/.claude-man/projects/<project>/project.md` and `notes.md`, and run `cman list`. If the project doesn't exist, ask for its goal and repo folders, then run `cman init <project> --goal "..." --repo <path>`.
+2. Read `~/.claude-man/projects/<project>/project.md` and `notes.md`, and run `cman list --claim`, which makes this session the project's manager. If the project doesn't exist, ask for its goal and repo folders, then run `cman init <project> --goal "..." --repo <path>`.
 3. For each thread that is `busy`, start a `cman wait` in the background.
 4. Tell the user in a few lines where things stand.
 
@@ -50,7 +50,7 @@ If another live thread is changing the same folder without a worktree, warn the 
 
 ## Run a slash command in a thread
 
-When the user names a slash command to run in a new tab or thread, such as "run /linear-impl in a new tab for X", or uses `/cman:detached`:
+When the user names a slash command to run in a new tab or thread, such as "run /linear-impl in a new tab for X", or uses `/cman:new-thread` or its alias `/cman:detached`:
 
 1. Write **only** the command and its arguments to `brief.md`, exactly as the user gave them, starting with `/`. Add nothing: any extra text becomes part of the arguments.
 2. Run `cman open` as above with `--verbatim`. Don't add `--worktree` unless the user asks, since such commands often create their own.
@@ -65,7 +65,13 @@ Only do this for a command the user named for this request. Never pick one yours
 2. Send the request with `SendMessage` to that `name`. Ask it to update its `result.md`.
 3. Run `cman wait <slug> --since <since from step 1>` in the background. That value matters: without it, a quick reply is missed.
 
+## Attach or detach a session
+
+To make an existing session a thread, or take a thread out of the project, invoke the `cman:attach` or `cman:detach` skill and follow it. Never edit `threads.json` yourself: `cman` locks and checks it.
+
 ## When a wait ends
+
+If the thread was detached in the meantime, ignore the wait and don't start another.
 
 - `idle`: if `result_updated` is true, read `result`. Otherwise run `cman read <slug> --last 2`. Summarize it for the user briefly, including failures and skipped steps. A finished turn doesn't prove success, so report it as what the thread says. Add lasting decisions and findings to `notes.md`, one line each, with the thread's slug. Do this for follow-up answers too, and correct a note that is no longer true.
 - `background`: the turn ended but a command it started is still running, such as a test run or a dev server. If `result_updated` is true, treat it as `idle`. Otherwise start a new wait with the `since` from the output, without bothering the user.

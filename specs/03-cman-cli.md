@@ -36,13 +36,19 @@ If the session doesn't register, `state` is one of these, and the last screen li
 
 `open <slug> --resume` reopens a closed thread by its saved session ID, in the folder it last ran in. It refuses if the session is live, so one conversation never runs twice.
 
+### `attach <slug> --project <p> --session <id> [--title <text>]`
+Makes an existing session a thread. If it is running, no tab is opened and the output has its current name and state. If not, it reopens like `open --resume`, with the same output; the thread is not kept if its folder is gone or Claude fails to start. Refuses a used slug, a session with no saved conversation, a manager, and a session that is already in a project.
+
+### `detach <slug|session-id> [--project <p>]`
+Removes the thread from `threads.json` and nothing else. With a session ID, `--project` isn't needed.
+
 ### `wait <slug> [--since <ms>] [--timeout <s>]`
 Blocks until the thread's status changes after `since` (default: now) to `idle`, `waiting` or `background`, or the session is gone. Prints `{"slug", "state", "waiting_for", "since", "result", "result_updated"}`. `result` is the path, or empty if there is none; `result_updated` says whether it was written after the given `since`. Pass the printed `since` to the next `wait` so nothing in between is missed. Checks once a second. Timeout defaults to 6 hours and reports `"state": "timeout"`.
 
 A thread that has never started, for example because of a trust prompt, is not treated as closed; `wait` keeps waiting for it.
 
-### `list [--all]`
-Every thread with its slug, `SendMessage` name, title, session ID, folder, creation time, `since`, and live state: `busy`, `idle`, `waiting`, `background` (turn ended, but a command it started is still running), `closed` or `not_started`. `--all` adds every other live Claude session on this Mac.
+### `list [--all] [--claim]`
+Every thread with its slug, `SendMessage` name, title, session ID, folder, creation time, `since`, and live state: `busy`, `idle`, `waiting`, `background` (turn ended, but a command it started is still running), `closed` or `not_started`. `--all` adds every other live Claude session on this Mac. `--claim` makes the caller the project's manager even if another one is running; `/cman:manage` uses it when it starts.
 
 ### `find <query> [--all]`
 Searches titles, briefs, results and notes in the project. `--all` also runs `cmux vault search`. Each hit has a source, session ID, title, live state and snippet.

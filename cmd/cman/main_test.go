@@ -386,7 +386,7 @@ func TestParallelAdds(t *testing.T) {
 	e := setup(t, "ok")
 	var wg sync.WaitGroup
 	for i := range 20 {
-		wg.Go(func() { e.project.add(Thread{Slug: fmt.Sprintf("t%d", i)}) })
+		wg.Go(func() { e.project.add(Thread{Slug: fmt.Sprintf("t%d", i), SessionID: fmt.Sprint(i)}) })
 	}
 	wg.Wait()
 	if ts, err := e.project.threads(); err != nil || len(ts) != 20 {

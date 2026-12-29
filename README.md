@@ -41,16 +41,27 @@ Then talk to it:
 - "What did we find about the cache?"
 - "I want to focus on the worker that does the migration"
 
-To run a slash command in its own tab instead of in the manager, use `/cman:detached [nested skill] your prompt`:
+To run a slash command in its own tab instead of in the manager, use `/cman:new-thread [nested skill] your prompt`:
 
 ```
-/cman:detached linear-impl add retry to the price fetcher
-/cman:detached find out why the nightly job is slow
+/cman:new-thread linear-impl add retry to the price fetcher
+/cman:new-thread find out why the nightly job is slow
 ```
 
-The first runs `/linear-impl` in the new tab. The second names no skill, so it opens a plain task. Write the skill's name without its slash, and run `/cman:detached help` for more.
+The first runs `/linear-impl` in the new tab. The second names no skill, so it opens a plain task. Write the skill's name without its slash, and run `/cman:new-thread help` for more. `/cman:detached` is an alias.
 
 With the slash it works too, but Claude Code then also loads that command's instructions into the manager, which is told to ignore them.
+
+### Add or remove a session
+
+| Type | Where | What happens |
+|---|---|---|
+| `/cman:attach <session>` | Manager | Makes an existing session a thread. Name it by ID, name or description. If it isn't running, it reopens in a new tab. |
+| `/cman:attach my-project` | Any other session | Adds this session to the project |
+| `/cman:detach <thread>` | Manager | Takes the thread out of the project |
+| `/cman:detach` | A thread | Takes this session out of its project |
+
+Detaching keeps the tab, the conversation and all files. A session you attach while it is running shows the panel after its next prompt.
 
 ### The panel
 
@@ -70,7 +81,7 @@ The first thread in a new folder stops at Claude's trust prompt until you answer
 ## Where things are
 
 - `skills/manage/SKILL.md`: how the manager behaves
-- `skills/detached/SKILL.md`: the `/cman:detached` command
+- `skills/new-thread/`, `attach/`, `detach/`: those commands. `skills/detached/SKILL.md` is a link to `new-thread`.
 - `hooks/register.tsx`: the panel
 - `cmd/cman/`: the `cman` command they use
 - `specs/`: the design, and what was tested

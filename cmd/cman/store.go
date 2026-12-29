@@ -172,6 +172,9 @@ func (p *Project) add(t Thread) error {
 			if old.Slug == t.Slug {
 				return nil, fmt.Errorf("thread %q already exists; use another slug, or open it with --resume", t.Slug)
 			}
+			if old.SessionID == t.SessionID {
+				return nil, fmt.Errorf("session %s is already thread %q", t.SessionID, old.Slug)
+			}
 		}
 		return append(ts, t), nil
 	})

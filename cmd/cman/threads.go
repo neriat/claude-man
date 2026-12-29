@@ -120,24 +120,123 @@ func resumeThread(p *Project, slug string) (*openResult, error) {
 	if _, ok := live[t.SessionID]; ok {
 		return nil, fmt.Errorf("thread %q is already open", slug)
 	}
-	path := transcriptPath(t.SessionID)
-	if path == "" {
-		return nil, fmt.Errorf("thread %q has no saved conversation to resume", slug)
-	}
-	// Claude files a conversation under the folder it started in, which for
-	// a worktree thread is the worktree.
-	cwd := firstCwd(path)
-	if cwd == "" {
-		cwd = t.Cwd
-	}
-	if cwd, err = existingDir(cwd); err != nil {
-		return nil, fmt.Errorf("can't resume %q: %w (its conversation can still be read with cman read)", slug, err)
+	cwd, err := resumeDir(t.SessionID, t.Cwd)
+	if err != nil {
+		return nil, fmt.Errorf("can't resume %q: %w", slug, err)
 	}
 	pane, err := callerPane()
 	if err != nil {
 		return nil, err
 	}
-	return launch(p, *t, pane, cwd, "--resume "+t.SessionID+" -n "+p.address(slug))
+	return launchResumed(p, *t, pane, cwd)
+}
+
+// resumeDir is the folder a saved conversation must be resumed in: Claude
+// files it under the one it started in, which for a worktree thread is the
+// worktree.
+func resumeDir(sessionID, fallback string) (string, error) {
+	path := transcriptPath(sessionID)
+	if path == "" {
+		return "", fmt.Errorf("session %s has no saved conversation", sessionID)
+	}
+	cwd := firstCwd(path)
+	if cwd == "" {
+		cwd = fallback
+	}
+	if cwd == "" {
+		return "", fmt.Errorf("the conversation of session %s doesn't say which folder it ran in", sessionID)
+	}
+	dir, err := existingDir(cwd)
+	if err != nil {
+		return "", fmt.Errorf("%w (the conversation can still be read with cman read)", err)
+	}
+	return dir, nil
+}
+
+func launchResumed(p *Project, t Thread, pane, cwd string) (*openResult, error) {
+	return launch(p, t, pane, cwd, "--resume "+t.SessionID+" -n "+p.address(t.Slug))
+}
+
+// attachSession makes an existing session a thread, reopening it in a new tab
+// if it isn't running.
+func attachSession(p *Project, slug, sessionID, title string) (*openResult, error) {
+	if err := checkName("slug", slug); err != nil {
+		return nil, err
+	}
+	if !uuidRE.MatchString(sessionID) {
+		return nil, errors.New("attach needs --session <session-id>")
+	}
+	switch in, _, err := projectOf(sessionID); {
+	case err != nil:
+		return nil, err
+	case in != nil && in.manager() == sessionID:
+		return nil, fmt.Errorf("session %s manages project %q, so it can't be a thread", sessionID, in.Name)
+	case in != nil:
+		return nil, fmt.Errorf("session %s is already in project %q; detach it there first", sessionID, in.Name)
+	}
+	live, err := liveSessions()
+	if err != nil {
+		return nil, err
+	}
+	if title == "" {
+		title = strings.ReplaceAll(slug, "-", " ")
+	}
+	t := Thread{Slug: slug, Title: title, SessionID: sessionID, Created: time.Now().UTC().Truncate(time.Second)}
+	if s, ok := live[sessionID]; ok {
+		t.Cwd = s.Cwd
+		if err := p.add(t); err != nil {
+			return nil, err
+		}
+		return &openResult{Slug: slug, Name: s.Name, SessionID: sessionID, State: stateOf(live, sessionID), Since: s.StatusUpdatedAt,
+			Message: "The session was already running, so no tab was opened."}, nil
+	}
+	if t.Cwd, err = resumeDir(sessionID, ""); err != nil {
+		return nil, err
+	}
+	pane, err := callerPane()
+	if err != nil {
+		return nil, err
+	}
+	if err := p.add(t); err != nil {
+		return nil, err
+	}
+	res, err := launchResumed(p, t, pane, t.Cwd)
+	if err != nil || res.State == stateFailed {
+		if rmErr := p.remove(sessionID); rmErr != nil {
+			return nil, errors.Join(err, rmErr)
+		}
+	}
+	return res, err
+}
+
+// detachSession takes a thread out of its project. Its tab, conversation and
+// files stay.
+func detachSession(project, target string) (*Thread, *Project, error) {
+	var p *Project
+	var err error
+	if project == "" && uuidRE.MatchString(target) {
+		if p, _, err = projectOf(target); err == nil && p == nil {
+			err = fmt.Errorf("session %s isn't in any project", target)
+		}
+	} else {
+		p, err = loadProject(project)
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	ts, err := p.threads()
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, t := range ts {
+		if t.Slug == target || t.SessionID == target {
+			return &t, p, p.remove(t.SessionID)
+		}
+	}
+	if p.manager() == target {
+		return nil, nil, fmt.Errorf("session %s manages project %q; only threads can be detached", target, p.Name)
+	}
+	return nil, nil, fmt.Errorf("no thread %q in project %q", target, p.Name)
 }
 
 var errorLineRE = regexp.MustCompile(`(?m)^(Error\b.*|No conversation found.*|.*command not found.*)$`)

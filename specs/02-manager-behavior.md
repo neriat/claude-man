@@ -32,13 +32,23 @@ If another thread is editing the same folder without a worktree, the manager war
 
 ## Running a slash command in a thread
 
-A slash command typed in the manager runs in the manager. To run it in its own tab, use `/cman:detached [nested skill] your prompt`, or ask in words ("run /linear-impl in a new tab for X").
+A slash command typed in the manager runs in the manager. To run it in its own tab, use `/cman:new-thread [nested skill] your prompt`, or ask in words ("run /linear-impl in a new tab for X").
 
 The command and its arguments become the thread's first message, unchanged, so it runs as if you had typed it there. This also works for skills with `disable-model-invocation`, because you named the command. The manager never chooses a command itself. No worktree is added unless you ask, since such commands often create their own.
 
 The command's own slash is best left out. Claude Code treats two slash commands in a row as stacked: it loads both sets of instructions into the manager and drops the second command's name from the first one's arguments. The `detached` skill handles that form too, by telling the manager to ignore the second set.
 
-`/cman:detached` followed by plain text opens a normal thread for it, even if the manager would have answered directly.
+`/cman:new-thread` followed by plain text opens a normal thread for it, even if the manager would have answered directly.
+
+`/cman:detached`, its first name, still works. Skills can't declare an alias, so `skills/detached/SKILL.md` is a link to the same file and both names are in the menu.
+
+## Attaching and detaching
+
+`/cman:attach` makes an existing session a thread, reopening it in a background tab if it isn't running. `/cman:detach` takes a thread out and leaves its tab, conversation and files alone. In the manager they take a session or thread; in any other session they act on that session. The manager also does this when asked in plain words.
+
+- A session is in at most one project, and a manager can't be a thread.
+- Attaching sends the session nothing, so it doesn't know the project's context until you or the manager tell it.
+- It was never asked for a `result.md`, so the manager reads its conversation instead.
 
 ## Continuing a thread
 
