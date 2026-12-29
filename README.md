@@ -6,17 +6,25 @@ Threads are ordinary interactive `claude` sessions, so they use your Claude subs
 
 ## Requirements
 
-macOS, cmux, Claude Code (tested with 2.1.358) and Go 1.25 or later to build.
+macOS, cmux, and Claude Code (tested with 2.1.358).
 
 ## Install
 
+The repo is private, so you need the GitHub CLI signed in to an account that can read it (`gh auth login`, account `neriat`). From a clone:
+
 ```sh
-make build
 claude plugin marketplace add "$PWD"
 claude plugin install cman@cman
 ```
 
-To try it without installing: `make build && claude --plugin-dir .`
+This downloads the released zip and checks its SHA-256; nothing is compiled. Claude Code shows the command that reads your GitHub login and asks you to confirm it.
+
+To update after a new release, pull the clone, then:
+
+```sh
+claude plugin marketplace update cman
+claude plugin update cman@cman
+```
 
 ## Use
 
@@ -44,4 +52,8 @@ The first thread in a new folder stops at Claude's trust prompt until you answer
 
 ## Develop
 
-`make test` runs the tests against a fake `cmux`. After changing Go code, run `make build`. An installed plugin is a copy, so update it as well.
+Needs Go 1.25 or later and `jq`.
+
+- `make test` runs the tests against a fake `cmux`.
+- `make build && claude --plugin-dir .` runs your working copy without installing it.
+- To release, raise `version` in `.claude-plugin/plugin.json`, commit, and run `scripts/release.sh`. It tags the commit, uploads the zip to GitHub Releases and points the marketplace at it.

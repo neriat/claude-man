@@ -1,6 +1,6 @@
 {
   "name": "cman",
-  "description": "Local marketplace for the cman plugin",
+  "description": "Marketplace for the cman plugin",
   "owner": {
     "name": "Neria"
   },
@@ -8,7 +8,9 @@
     {
       "name": "cman",
       "source": "./",
-      "description": "Run a project from one manager session that delegates work to other Claude sessions in cmux tabs."
+      "description": "Run a project from one manager session that delegates work to other Claude sessions in cmux tabs.",
+      "strict": false,
+      "headersHelper": "printf '{\"Authorization\":\"Bearer %s\",\"Accept\":\"application/octet-stream\"}' \"$(gh auth token --user neriat)\""
     }
   ]
 }

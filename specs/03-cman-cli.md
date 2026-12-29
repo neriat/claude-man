@@ -1,6 +1,6 @@
 # 03: `cman` command line
 
-A Go program using only the standard library. The source is in `cmd/cman/`, and `make build` compiles it to `bin/cman`, which Claude Code puts on the `PATH` while the plugin is enabled. The binary is not committed, so run `make build` before installing and after every change.
+A Go program using only the standard library. The source is in `cmd/cman/`, and `make build` compiles it to `bin/cman`, which Claude Code puts on the `PATH` while the plugin is enabled. The binary is not committed. Releases carry a zip of the plugin with a universal macOS binary, and the marketplace installs from that zip.
 
 Every command prints JSON, except `read`, which prints text. Errors go to stderr as one sentence with exit code 1.
 

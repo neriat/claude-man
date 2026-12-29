@@ -1,6 +1,6 @@
 {
   "name": "cman",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "description": "Run a project from one manager session that delegates work to other Claude sessions in cmux tabs.",
   "author": {
     "name": "Neria"
