@@ -303,6 +303,10 @@ func waitThread(p *Project, slug string, since int64, timeout time.Duration) (*w
 		s := live[t.SessionID]
 		state := stateOf(live, t.SessionID)
 		done := false
+		if now, err := p.thread(slug); err == nil && now.SessionID != t.SessionID {
+			state, done = stateCleared, true
+			res.Since = time.Now().UnixMilli()
+		}
 		switch state {
 		case stateIdle, stateWaiting, stateBackground:
 			missing = 0
@@ -342,6 +346,7 @@ type listRow struct {
 	Worktree   bool       `json:"worktree,omitempty"`
 	Created    *time.Time `json:"created,omitempty"`
 	Result     string     `json:"result,omitempty"`
+	Past       []string   `json:"past_sessions,omitempty"`
 }
 
 type listOutput struct {
@@ -365,7 +370,7 @@ func listThreads(p *Project, all bool) (*listOutput, error) {
 		s := live[t.SessionID]
 		row := listRow{Slug: t.Slug, Name: p.address(t.Slug), Title: t.Title, SessionID: t.SessionID,
 			State: stateOf(live, t.SessionID), WaitingFor: s.WaitingFor, Since: s.StatusUpdatedAt,
-			Cwd: t.Cwd, Worktree: t.Worktree, Created: &t.Created}
+			Cwd: t.Cwd, Worktree: t.Worktree, Created: &t.Created, Past: t.Past}
 		if s.Name != "" {
 			row.Name = s.Name // you may have renamed it
 		}
@@ -435,11 +440,12 @@ func closeThread(p *Project, slug string, force bool) error {
 	if err != nil {
 		return err
 	}
-	if _, ok := live[t.SessionID]; !ok {
+	s, ok := live[t.SessionID]
+	if !ok {
 		return fmt.Errorf("thread %q isn't running", slug)
 	}
-	if state := stateOf(live, t.SessionID); state != stateIdle && !force {
-		return fmt.Errorf("thread %q is %s; use --force to close it anyway", slug, state)
+	if s.Status != stateIdle && !force {
+		return fmt.Errorf("thread %q is %s; use --force to close it anyway", slug, stateOf(live, t.SessionID))
 	}
 	tab, err := findTab(t.SessionID)
 	if err != nil {

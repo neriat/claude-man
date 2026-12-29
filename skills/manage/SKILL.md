@@ -71,11 +71,12 @@ To make an existing session a thread, or take a thread out of the project, invok
 
 ## When a wait ends
 
-If the thread was detached in the meantime, ignore the wait and don't start another.
+If the thread was detached in the meantime, ignore the wait and don't start another. After you were cleared yourself, waits from before may end next to your new ones: handle each result once.
 
 - `idle`: if `result_updated` is true, read `result`. Otherwise run `cman read <slug> --last 2`. Summarize it for the user briefly, including failures and skipped steps. A finished turn doesn't prove success, so report it as what the thread says. Add lasting decisions and findings to `notes.md`, one line each, with the thread's slug. Do this for follow-up answers too, and correct a note that is no longer true.
 - `background`: the turn ended but a command it started is still running, such as a test run or a dev server. If `result_updated` is true, treat it as `idle`. Otherwise start a new wait with the `since` from the output, without bothering the user.
 - `waiting`: tell the user which tab needs them and why. Start a new wait with the `since` from the output.
+- `cleared`: the user cleared that tab with `/cman:clear`, so the thread goes on with an empty conversation. Say so in one line and don't start another wait. It no longer knows its brief or earlier work, so include what it needs in your next message to it.
 - `closed`: tell the user, and say whether there is a result.
 - `timeout`: check `cman list`, and start a new wait if the thread is still busy.
 
@@ -100,7 +101,7 @@ Never switch the user's view unless they asked.
 Stop at the first source that answers:
 
 1. `notes.md`, then `cman find <words>` and the files it points to
-2. `cman read <slug>`
+2. `cman read <slug>`, then `cman read <session-id>` for the thread's `past_sessions` in `cman list`, newest last
 3. Asking the thread, resuming it if closed
 4. `cman find <words> --all`, then `cman read <session-id>`
 

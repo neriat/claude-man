@@ -1,5 +1,6 @@
 // The panel above the prompt: every session of this project, what it is doing
 // or waiting for, and a jump to its tab. The data comes from `cman panel`.
+// Also /cman:clear, which only code can do: a skill can't clear its own session.
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
@@ -59,11 +60,13 @@ function fit(text: string, width: number): string {
 
 function label(row: Row): string {
   if (row.needsYou) return 'needs you'
-  return row.state === 'busy' ? 'working' : row.state
+  if (row.state === 'busy') return 'working'
+  return row.state === 'starting' ? 'new' : row.state // no message yet
 }
 
 let timer: { cancel: () => void } | undefined
 let isRunning = false
+let isClearing = false
 let shown = ''
 let polledAt = 0
 
@@ -75,7 +78,7 @@ async function cman($: EngineInterface, args: string[]) {
 // Polls only while this session belongs to a project, so other sessions cost
 // nothing between prompts.
 async function refresh($: EngineInterface) {
-  if (isRunning) return
+  if (isRunning || isClearing) return
   isRunning = true
   try {
     polledAt = await $.clock.now()
@@ -112,7 +115,67 @@ async function jump($: EngineInterface, row: Row) {
   if (ran.exitCode !== 0) $.ui.toast(ran.stderr.trim() || `Couldn't switch to ${row.name}`)
 }
 
+type Place = { role: 'manager' | 'thread' | 'new'; project: string; slug?: string }
+
+const reason = (stderr: string) => stderr.trim().replace(/^cman: /, '')
+
+// Clears the tab, then gives the new session the old one's place. A command
+// can't clear the conversation it is running in, so this runs just after it.
+async function clearTab($: EngineInterface, from: string, place: Place, flags: string[]) {
+  isClearing = true
+  try {
+    let to: string | undefined
+    for (let tries = 1; to === undefined; tries++) {
+      try {
+        const loaded = await $.session.load({ messages: [] })
+        if (loaded.id === undefined) {
+          $.ui.toast(`Not cleared: ${loaded.skip}`)
+          return
+        }
+        to = loaded.id
+      } catch (err) {
+        if (tries === 20) {
+          $.ui.toast(`Not cleared: ${String(err)}`)
+          return
+        }
+        await $.clock.sleep(250) // a turn or dialog is still finishing
+      }
+    }
+    const args = ['rebind', '--from', from, '--to', to, ...flags]
+    const ran = await cman($, args)
+    if (ran.exitCode !== 0) {
+      $.ui.log(`Cleared, but this tab is no longer in project ${place.project}: ${reason(ran.stderr)}. To fix it, run: cman ${args.join(' ')}`)
+      return
+    }
+    if (place.role === 'manager') {
+      void $.command.run({ command: 'cman:manage', args: place.project })
+    } else {
+      $.ui.log(`Fresh session in thread ${place.slug} of ${place.project}. The earlier one: claude --resume ${from}`)
+    }
+  } finally {
+    isClearing = false
+    while (isRunning) await $.clock.sleep(50)
+    await refresh($)
+  }
+}
+
 export const register: Register = on => {
+  on('command.run', { command: 'cman:clear' }, async ($, e) => {
+    const [project, slug, ...rest] = e.args.trim().split(/\s+/).filter(Boolean)
+    if (project === 'help' || rest.length > 0) {
+      return { text: 'In a thread or manager: /cman:clear\nIn any other session: /cman:clear <project> [thread name]\nNothing was cleared.' }
+    }
+    const flags = [...(project ? ['--project', project] : []), ...(slug ? ['--slug', slug] : [])]
+    const from = await $.session.id()
+    const checked = await cman($, ['rebind', '--from', from, ...flags])
+    if (checked.exitCode !== 0) return { text: `Nothing was cleared: ${reason(checked.stderr)}` }
+    const place = JSON.parse(checked.stdout) as Place
+    // The check chose the name of a new thread; keep to it.
+    const chosen = place.role === 'new' && place.slug ? ['--project', place.project, '--slug', place.slug] : flags
+    $.clock.after(50, () => clearTab($, from, place, chosen))
+    return { text: 'Clearing…' }
+  })
+
   on('session.start', ($, e, next) => {
     if (e.isInteractive) void refresh($)
     return next(e)

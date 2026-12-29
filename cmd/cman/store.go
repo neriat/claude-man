@@ -32,6 +32,7 @@ type Thread struct {
 	Cwd       string    `json:"cwd"`
 	Worktree  bool      `json:"worktree"`
 	Created   time.Time `json:"created"`
+	Past      []string  `json:"past_sessions,omitempty"` // before each /cman:clear, oldest first
 }
 
 func homePath(env, fallback string) string {

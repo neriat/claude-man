@@ -67,6 +67,67 @@ test('lists the sessions and jumps to one', async ($, on) => {
   }
 })
 
+// Answers the rebind check with `check`, and records what happens after it.
+function clearing(on: any, check: { exitCode: number; stdout: string; stderr: string }, loads: unknown[]) {
+  const runs: string[][] = []
+  const commands: string[] = []
+  const logs: string[] = []
+  const clock = mock.clock(on)
+  on('session.id', () => ({ value: 'old' }))
+  on('process.hookEnv', () => ({ value: { CLAUDE_PLUGIN_ROOT: '/p' } }))
+  on('ui.log', (_: unknown, e: any) => { logs.push(e.text); return { value: undefined } })
+  on('ui.toast', (_: unknown, e: any) => { logs.push(e.text); return { value: undefined } })
+  on('session.load', () => {
+    const next = loads.shift()
+    if (next instanceof Error) throw next
+    return next
+  })
+  on('command.run', { command: 'cman:manage' }, (_: unknown, e: any) => {
+    commands.push(`${e.command} ${e.args}`)
+    return { text: '' }
+  })
+  on('process.run', (_: unknown, e: any) => {
+    if (e.argv[1] !== 'rebind') return { value: { exitCode: 0, stdout: JSON.stringify(PROJECT), stderr: '' } }
+    runs.push(e.argv.slice(2))
+    return { value: check }
+  })
+  return { runs, commands, logs, clock }
+}
+const ok = (place: object) => ({ exitCode: 0, stdout: JSON.stringify(place), stderr: '' })
+const run = ($: any, args: string) =>
+  $.command.run({ command: 'cman:clear', args, origin: { kind: 'composer' }, presentation: { isFullscreen: true, columns: 100 } })
+
+// The kit can't answer a successful clear: only the engine may give the new
+// session's ID. What follows one is tested live (specs/05-panel.md).
+test('a refused clear changes nothing in the project', async ($, on) => {
+  const t = clearing(on, ok({ role: 'thread', project: 'demo', slug: 'api' }), [{ skip: 'on hold' }])
+  await run($, '')
+  expect(t.runs).toEqual([['--from', 'old']])
+  await t.clock.advance(1000)
+  expect(t.runs.length).toBe(1)
+  expect(t.logs).toEqual(['Not cleared: on hold'])
+})
+
+test('waits out a busy moment, then gives up', async ($, on) => {
+  const loads = Array.from({ length: 30 }, () => new Error('a turn is running'))
+  const t = clearing(on, ok({ role: 'new', project: 'demo', slug: 'session' }), loads)
+  await run($, 'demo')
+  expect(t.runs).toEqual([['--from', 'old', '--project', 'demo']])
+  for (let i = 0; i < 40; i++) await t.clock.advance(250)
+  expect(loads.length).toBe(10) // 20 tries
+  expect(t.runs.length).toBe(1)
+  expect(t.logs.at(-1)).toMatch(/^Not cleared: /)
+})
+
+test('clears nothing when the check fails or help is asked', async ($, on) => {
+  const loads = [{ id: 'new' }]
+  const t = clearing(on, { exitCode: 1, stdout: '', stderr: 'cman: no project "x"\n' }, loads)
+  expect((await run($, 'x')).text).toBe('Nothing was cleared: no project "x"')
+  expect((await run($, 'help')).text).toMatch(/Nothing was cleared/)
+  await t.clock.advance(1000)
+  expect(loads.length).toBe(1)
+})
+
 test('draws nothing outside a project', async ($, on) => {
   const runs: string[][] = []
   const clock = engine(on, { project: '', now: 0, closed: 0, rows: [] }, runs)

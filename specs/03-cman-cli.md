@@ -43,7 +43,7 @@ Makes an existing session a thread. If it is running, no tab is opened and the o
 Removes the thread from `threads.json` and nothing else. With a session ID, `--project` isn't needed.
 
 ### `wait <slug> [--since <ms>] [--timeout <s>]`
-Blocks until the thread's status changes after `since` (default: now) to `idle`, `waiting` or `background`, or the session is gone. Prints `{"slug", "state", "waiting_for", "since", "result", "result_updated"}`. `result` is the path, or empty if there is none; `result_updated` says whether it was written after the given `since`. Pass the printed `since` to the next `wait` so nothing in between is missed. Checks once a second. Timeout defaults to 6 hours and reports `"state": "timeout"`.
+Blocks until the thread's status changes after `since` (default: now) to `idle`, `waiting` or `background`, or the session is gone. Prints `{"slug", "state", "waiting_for", "since", "result", "result_updated"}`. `result` is the path, or empty if there is none; `result_updated` says whether it was written after the given `since`. If the thread moved to a new session through `/cman:clear`, the state is `cleared`. Pass the printed `since` to the next `wait` so nothing in between is missed. Checks once a second. Timeout defaults to 6 hours and reports `"state": "timeout"`.
 
 A thread that has never started, for example because of a trust prompt, is not treated as closed; `wait` keeps waiting for it.
 
@@ -51,7 +51,7 @@ A thread that has never started, for example because of a trust prompt, is not t
 Every thread with its slug, `SendMessage` name, title, session ID, folder, creation time, `since`, and live state: `busy`, `idle`, `waiting`, `background` (turn ended, but a command it started is still running), `closed` or `not_started`. `--all` adds every other live Claude session on this Mac. `--claim` makes the caller the project's manager even if another one is running; `/cman:manage` uses it when it starts.
 
 ### `find <query> [--all]`
-Searches titles, briefs, results and notes in the project. `--all` also runs `cmux vault search`. Each hit has a source, session ID, title, live state and snippet.
+Searches titles, briefs, results and notes in the project. `--all` also runs `cmux vault search`. Hits in a session from before a `/cman:clear` have source `past_session` and the thread's slug. Each hit has a source, session ID, title, live state and snippet.
 
 ### `read <slug|session-id> [--last <n>]`
 Prints the conversation as text: your messages, messages from other sessions, and Claude's replies. Leaves out thinking, tool calls, tool output and subagent traffic. `--last` defaults to 20 messages.
@@ -65,6 +65,9 @@ Closes the tab. Refuses while the thread is `busy` or `waiting`, unless `--force
 ### `panel --session <session-id>`
 What the panel draws for that session: `{"project", "now", "rows", "closed"}`, with one row per running session of its project, the manager first. `project` is empty if the session belongs to none. See [05](05-panel.md).
 
+### `rebind --from <id> [--to <id>] [--project <p>] [--slug <slug>]`
+Used by `/cman:clear`. Gives a tab's place in its project to its next session: a thread's old session ID moves to `past_sessions`, a manager's is replaced. A session outside a project becomes a new thread of `--project`, called `session`, `session-2` and so on unless `--slug` is given. Without `--to` it only checks. Prints `{"role", "project", "slug"}`.
+
 ## State
 
 ```
@@ -72,7 +75,7 @@ What the panel draws for that session: `{"project", "now", "rows", "closed"}`, w
   project.md            goal, standing instructions, repo paths
   notes.md              lasting decisions and findings
   manager               session ID of the manager
-  threads.json          slug, title, session_id, cwd, worktree, created
+  threads.json          slug, title, session_id, cwd, worktree, created, past_sessions
   threads/<slug>/brief.md
   threads/<slug>/result.md
 ```

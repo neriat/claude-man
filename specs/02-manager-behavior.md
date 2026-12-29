@@ -50,6 +50,16 @@ The command's own slash is best left out. Claude Code treats two slash commands 
 - Attaching sends the session nothing, so it doesn't know the project's context until you or the manager tell it.
 - It was never asked for a `result.md`, so the manager reads its conversation instead.
 
+## Clearing
+
+`/clear` starts a session with a new ID, which the project doesn't know, so the tab leaves the project. `/cman:clear` clears the tab and gives the new session the old one's place.
+
+- **Thread**: same slug, title and tab name. The old session stays readable as a past session.
+- **Manager**: `/cman:manage` runs again by itself and starts from the notes and thread list.
+- **Any other session**: `/cman:clear <project> [name]` makes the cleared tab a new thread.
+
+It is handled by the plugin's hooks module, not by Claude: a skill can't clear its own conversation. The place is checked first, so a mistake clears nothing. Claude Code refuses to clear while a command is running, so the module does it 50 ms after, and tries for 5 seconds if a turn is still ending. Background commands and the session's name survive, as with `/clear`.
+
 ## Continuing a thread
 
 Take the thread's current `since` from `cman list`, then send the message with `SendMessage` and start `cman wait --since <that value>` in the background. Without `since`, a reply that finishes within a second could be missed. If the thread is closed, `cman open --resume` brings it back first.

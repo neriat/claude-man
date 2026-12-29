@@ -27,6 +27,7 @@ const usage = `usage: cman <command> [arguments]
   focus <slug|session-id> [--project <p>]
   close <slug> --project <p> [--force]
   panel --session <session-id>
+  rebind --from <session-id> [--to <session-id>] [--project <p>] [--slug <slug>]
 `
 
 func main() {
@@ -264,6 +265,21 @@ func run(args []string, out io.Writer) error {
 			return errors.New("panel needs --session <session-id>")
 		}
 		res, err := panel(*session)
+		if err != nil {
+			return err
+		}
+		return printJSON(out, res)
+
+	case "rebind":
+		from := fs.String("from", "", "")
+		to := fs.String("to", "", "")
+		slug := fs.String("slug", "", "")
+		if pos, err := parse(fs, args[1:]); err != nil {
+			return err
+		} else if len(pos) != 0 || !uuidRE.MatchString(*from) || *to != "" && !uuidRE.MatchString(*to) {
+			return errors.New("rebind needs --from <session-id>, and --to must be a session ID too")
+		}
+		res, err := rebind(*from, *to, *project, *slug)
 		if err != nil {
 			return err
 		}

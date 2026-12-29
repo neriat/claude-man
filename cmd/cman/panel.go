@@ -51,6 +51,10 @@ func (p *Project) setManager() error {
 			return nil
 		}
 	}
+	return p.writeManager(id)
+}
+
+func (p *Project) writeManager(id string) error {
 	return os.WriteFile(p.managerFile(), []byte(id+"\n"), 0o600)
 }
 
@@ -158,8 +162,9 @@ func (a activity) describe(state, waitingFor string) (detail string, needsYou bo
 
 func firstLine(s string) string {
 	for _, l := range strings.Split(s, "\n") {
-		if l = strings.Trim(l, "#*-> \t`"); l != "" {
-			return strings.ReplaceAll(l, "**", "")
+		l = strings.NewReplacer("**", "", "`", "").Replace(l)
+		if l = strings.Trim(l, "#*-> \t"); l != "" {
+			return l
 		}
 	}
 	return ""

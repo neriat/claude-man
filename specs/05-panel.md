@@ -30,3 +30,5 @@ The panel runs `cman panel` every 3 seconds, or every 15 when the terminal repor
 ## Tested
 
 In three live sessions: rows, states and the question text; the arrows walk the rows and wrap; Enter switches tabs, from the manager and from a thread; typing goes to the prompt after coming back. Not tested: clicking a row, more rows than fit, and a permission prompt's text.
+
+`/cman:clear`, tested live because the plugin test kit can't fake a successful clear: a thread, the manager while a thread was busy, an outside session, and a wrong project name.

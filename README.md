@@ -61,6 +61,11 @@ With the slash it works too, but Claude Code then also loads that command's inst
 | `/cman:detach <thread>` | Manager | Takes the thread out of the project |
 | `/cman:detach` | A thread | Takes this session out of its project |
 
+| `/cman:clear` | Thread or manager | Clears the tab like `/clear`, but keeps its place in the project |
+| `/cman:clear my-project [name]` | Any other session | Clears it and adds it as a new thread |
+
+Plain `/clear` starts a session the project doesn't know, so the tab leaves the project. After `/cman:clear`, the manager can still read the thread's earlier conversation, and a cleared manager starts again from its notes and thread list.
+
 Detaching keeps the tab, the conversation and all files. A session you attach while it is running shows the panel after its next prompt.
 
 ### The panel
@@ -81,8 +86,8 @@ The first thread in a new folder stops at Claude's trust prompt until you answer
 ## Where things are
 
 - `skills/manage/SKILL.md`: how the manager behaves
-- `skills/new-thread/`, `attach/`, `detach/`: those commands. `skills/detached/SKILL.md` is a link to `new-thread`.
-- `hooks/register.tsx`: the panel
+- `skills/new-thread/`, `attach/`, `detach/`, `clear/`: those commands. `skills/detached/SKILL.md` is a link to `new-thread`.
+- `hooks/register.tsx`: the panel and `/cman:clear`
 - `cmd/cman/`: the `cman` command they use
 - `specs/`: the design, and what was tested
 - `~/.claude-man/projects/`: your projects' notes, briefs and results

@@ -81,6 +81,7 @@ func TestActivity(t *testing.T) {
 		{"mcp call hides content", msg(`{"type":"tool_use","name":"mcp__a__Save","input":{"description":"long text"}}`), stateBusy, "", "Save", false},
 		{"unexpected input type", msg(`{"type":"tool_use","name":"Read","input":{"file_path":"/a/b.go","query":3}}`), stateBusy, "", "Read b.go", false},
 		{"text", text("## **Plan**\nmore"), stateBusy, "", "Plan", false},
+		{"markup removed", text("`api` is **done**."), stateIdle, "", "api is done.", false},
 		{"ends with question", text("Done.\n\n**Merge it?**"), stateIdle, "", "Merge it?", true},
 		{"question beats recap", text("Merge it?") + recap, stateIdle, "", "Merge it?", true},
 		{"recap", text("All done.") + recap, stateIdle, "", "Done. Next, merge.", false},

@@ -187,7 +187,11 @@ func find(p *Project, query string, all bool) ([]hit, error) {
 	search(hit{Source: "notes", Path: filepath.Join(p.Dir, "notes.md")})
 	search(hit{Source: "project", Path: filepath.Join(p.Dir, "project.md")})
 	seen := map[string]bool{os.Getenv("CLAUDE_CODE_SESSION_ID"): true}
+	past := map[string]Thread{}
 	for _, t := range ts {
+		for _, id := range t.Past {
+			past[id] = t
+		}
 		seen[t.SessionID] = true
 		h := hit{Slug: t.Slug, Title: t.Title, SessionID: t.SessionID, State: stateOf(live, t.SessionID)}
 		if s, ok := match(t.Slug+" "+t.Title, words); ok {
@@ -227,7 +231,11 @@ func find(p *Project, query string, all bool) ([]hit, error) {
 		if l, ok := live[s.ID]; ok && l.Name != "" {
 			title = l.Name
 		}
-		hits = append(hits, hit{Source: "other_session", Title: title, SessionID: s.ID, State: stateOf(live, s.ID), Cwd: s.Cwd, Modified: s.Modified, Path: s.File})
+		h := hit{Source: "other_session", Title: title, SessionID: s.ID, State: stateOf(live, s.ID), Cwd: s.Cwd, Modified: s.Modified, Path: s.File}
+		if t, ok := past[s.ID]; ok {
+			h.Source, h.Slug = "past_session", t.Slug
+		}
+		hits = append(hits, h)
 	}
 	return hits, nil
 }
