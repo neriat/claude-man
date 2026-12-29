@@ -1,0 +1,9 @@
+# Development files, left out of the released plugin. Everything else ships.
+/cmd export-ignore
+/specs export-ignore
+/scripts export-ignore
+/go.mod export-ignore
+/Makefile export-ignore
+/.gitignore export-ignore
+/.gitattributes export-ignore
+/.claude-plugin/marketplace.json export-ignore
