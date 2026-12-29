@@ -184,7 +184,7 @@ func find(p *Project, query string, all bool) ([]hit, error) {
 			}
 		}
 	}
-	search(hit{Source: "notes", Path: filepath.Join(p.Dir, "notes.md")})
+	search(hit{Source: "notes", Path: p.notes()})
 	search(hit{Source: "project", Path: filepath.Join(p.Dir, "project.md")})
 	seen := map[string]bool{os.Getenv("CLAUDE_CODE_SESSION_ID"): true}
 	past := map[string]Thread{}

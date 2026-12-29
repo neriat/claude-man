@@ -26,6 +26,7 @@ const (
 	stateFailed     = "failed"
 	stateTimeout    = "timeout"
 	stateCleared    = "cleared" // the thread moved to a new session
+	stateDone       = "done"    // finished and archived
 )
 
 // Session is one entry of Claude Code's registry of running sessions.

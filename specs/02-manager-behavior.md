@@ -36,11 +36,9 @@ A slash command typed in the manager runs in the manager. To run it in its own t
 
 The command and its arguments become the thread's first message, unchanged, so it runs as if you had typed it there. This also works for skills with `disable-model-invocation`, because you named the command. The manager never chooses a command itself. No worktree is added unless you ask, since such commands often create their own.
 
-The command's own slash is best left out. Claude Code treats two slash commands in a row as stacked: it loads both sets of instructions into the manager and drops the second command's name from the first one's arguments. The `detached` skill handles that form too, by telling the manager to ignore the second set.
+The command's own slash is best left out. Claude Code treats two slash commands in a row as stacked: it loads both sets of instructions into the manager and drops the second command's name from the first one's arguments. The `new-thread` skill handles that form too, by telling the manager to ignore the second set.
 
 `/cman:new-thread` followed by plain text opens a normal thread for it, even if the manager would have answered directly.
-
-`/cman:detached`, its first name, still works. Skills can't declare an alias, so `skills/detached/SKILL.md` is a link to the same file and both names are in the menu.
 
 ## Attaching and detaching
 
@@ -72,6 +70,8 @@ Take the thread's current `since` from `cman list`, then send the message with `
 | `background` | The turn ended but a command it started is still running. Treated as `idle` if the result was updated; otherwise the manager starts a new wait. |
 | `waiting` | Tells you which tab needs you and why, then starts a new wait. |
 | `closed` | Says the tab was closed, and whether a result exists. |
+| `cleared` | Says so, and gives the thread its context again in the next message. |
+| `done` | The thread finished itself. Says so, and offers to remove its worktree. |
 
 A finished turn is not proof of success. The manager reports what the thread says it did, including failed tests and skipped steps.
 
@@ -108,6 +108,19 @@ You can ask by name ("focus the auth thread") or by description ("I want to focu
 
 Your view moves only when you ask for it. The manager never switches tabs on its own, even when a thread needs you.
 
+## Finishing
+
+`/cman:done` ends a thread's work, from the manager or from the thread. Only you decide that a thread is finished; the manager may suggest it.
+
+1. Check its state and worktrees.
+2. Ask first if it is still working, or if work isn't committed and pushed.
+3. Save what is missing from `notes.md`, then close the tab and archive the thread.
+4. Offer to delete each worktree that has nothing to lose. The branch always stays.
+
+A thread can't delete the worktree it runs in, so it sends the manager its summary and the worktree's path, and closing its own tab is its last action. Without a running manager it shows the summary and asks before closing, since nothing in a closed tab can be read. Finished threads leave the list and the panel, stay searchable, and come back with `cman open --resume`. One that started inside a deleted worktree can only be read.
+
+Worktrees are found from the folders in the thread's conversations, not from what was saved when it opened, because skills such as `/linear-impl` create their own.
+
 ## Closing
 
-Threads stay open until you ask to close them.
+Threads stay open until you ask to finish or close them. Closing only closes the tab.

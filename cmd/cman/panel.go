@@ -117,7 +117,7 @@ func panel(sessionID string) (*panelOutput, error) {
 		if n := live[t.SessionID].Name; n != "" && n != p.address(t.Slug) {
 			name = n // you renamed it
 		}
-		if !add(t.SessionID, name) {
+		if !add(t.SessionID, name) && t.Done == nil {
 			out.Closed++
 		}
 	}

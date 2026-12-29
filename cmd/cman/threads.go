@@ -117,8 +117,12 @@ func resumeThread(p *Project, slug string) (*openResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, ok := live[t.SessionID]; ok {
-		return nil, fmt.Errorf("thread %q is already open", slug)
+	if s, ok := live[t.SessionID]; ok {
+		if t.Done == nil {
+			return nil, fmt.Errorf("thread %q is already open", slug)
+		}
+		return &openResult{Slug: slug, Name: s.Name, SessionID: t.SessionID, State: stateOf(live, t.SessionID), Since: s.StatusUpdatedAt,
+			Message: "The session was already running, so no tab was opened."}, p.setDone(t.SessionID, nil)
 	}
 	cwd, err := resumeDir(t.SessionID, t.Cwd)
 	if err != nil {
@@ -128,7 +132,11 @@ func resumeThread(p *Project, slug string) (*openResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	return launchResumed(p, *t, pane, cwd)
+	res, err := launchResumed(p, *t, pane, cwd)
+	if err == nil && res.State != stateFailed && t.Done != nil {
+		err = p.setDone(t.SessionID, nil)
+	}
+	return res, err
 }
 
 // resumeDir is the folder a saved conversation must be resumed in: Claude
@@ -166,12 +174,17 @@ func attachSession(p *Project, slug, sessionID, title string) (*openResult, erro
 	if !uuidRE.MatchString(sessionID) {
 		return nil, errors.New("attach needs --session <session-id>")
 	}
-	switch in, _, err := projectOf(sessionID); {
+	switch in, ts, err := projectOf(sessionID); {
 	case err != nil:
 		return nil, err
 	case in != nil && in.manager() == sessionID:
 		return nil, fmt.Errorf("session %s manages project %q, so it can't be a thread", sessionID, in.Name)
 	case in != nil:
+		for _, t := range ts {
+			if t.SessionID == sessionID && t.Done != nil {
+				return nil, fmt.Errorf("session %s is the finished thread %q of project %q; bring it back with cman open %s --project %s --resume", sessionID, t.Slug, in.Name, t.Slug, in.Name)
+			}
+		}
 		return nil, fmt.Errorf("session %s is already in project %q; detach it there first", sessionID, in.Name)
 	}
 	live, err := liveSessions()
@@ -212,31 +225,11 @@ func attachSession(p *Project, slug, sessionID, title string) (*openResult, erro
 // detachSession takes a thread out of its project. Its tab, conversation and
 // files stay.
 func detachSession(project, target string) (*Thread, *Project, error) {
-	var p *Project
-	var err error
-	if project == "" && uuidRE.MatchString(target) {
-		if p, _, err = projectOf(target); err == nil && p == nil {
-			err = fmt.Errorf("session %s isn't in any project", target)
-		}
-	} else {
-		p, err = loadProject(project)
-	}
+	p, t, err := findThread(project, target)
 	if err != nil {
 		return nil, nil, err
 	}
-	ts, err := p.threads()
-	if err != nil {
-		return nil, nil, err
-	}
-	for _, t := range ts {
-		if t.Slug == target || t.SessionID == target {
-			return &t, p, p.remove(t.SessionID)
-		}
-	}
-	if p.manager() == target {
-		return nil, nil, fmt.Errorf("session %s manages project %q; only threads can be detached", target, p.Name)
-	}
-	return nil, nil, fmt.Errorf("no thread %q in project %q", target, p.Name)
+	return t, p, p.remove(t.SessionID)
 }
 
 var errorLineRE = regexp.MustCompile(`(?m)^(Error\b.*|No conversation found.*|.*command not found.*)$`)
@@ -316,7 +309,11 @@ func waitThread(p *Project, slug string, since int64, timeout time.Duration) (*w
 		case stateClosed:
 			// Look twice, in case the registry was being rewritten.
 			missing++
-			done = missing > 1
+			if done = missing > 1; done {
+				if now, err := p.thread(slug); err == nil && now.Done != nil {
+					state = stateDone
+				}
+			}
 		default:
 			missing = 0
 		}
@@ -347,14 +344,16 @@ type listRow struct {
 	Created    *time.Time `json:"created,omitempty"`
 	Result     string     `json:"result,omitempty"`
 	Past       []string   `json:"past_sessions,omitempty"`
+	Done       *time.Time `json:"done,omitempty"`
 }
 
 type listOutput struct {
 	Threads []listRow `json:"threads"`
+	Done    int       `json:"done_threads,omitempty"` // left out of threads
 	Others  []listRow `json:"other_sessions,omitempty"`
 }
 
-func listThreads(p *Project, all bool) (*listOutput, error) {
+func listThreads(p *Project, all, done bool) (*listOutput, error) {
 	ts, err := p.threads()
 	if err != nil {
 		return nil, err
@@ -367,10 +366,14 @@ func listThreads(p *Project, all bool) (*listOutput, error) {
 	known := map[string]bool{os.Getenv("CLAUDE_CODE_SESSION_ID"): true}
 	for _, t := range ts {
 		known[t.SessionID] = true
-		s := live[t.SessionID]
+		s, running := live[t.SessionID]
+		if t.Done != nil && !running && !done {
+			out.Done++
+			continue
+		}
 		row := listRow{Slug: t.Slug, Name: p.address(t.Slug), Title: t.Title, SessionID: t.SessionID,
 			State: stateOf(live, t.SessionID), WaitingFor: s.WaitingFor, Since: s.StatusUpdatedAt,
-			Cwd: t.Cwd, Worktree: t.Worktree, Created: &t.Created, Past: t.Past}
+			Cwd: t.Cwd, Worktree: t.Worktree, Created: &t.Created, Past: t.Past, Done: t.Done}
 		if s.Name != "" {
 			row.Name = s.Name // you may have renamed it
 		}
@@ -451,6 +454,10 @@ func closeThread(p *Project, slug string, force bool) error {
 	if err != nil {
 		return err
 	}
-	_, err = cmux("close-surface", "--surface", tab.Surface, "--workspace", tab.Workspace, "--force")
+	return closeTab(tab)
+}
+
+func closeTab(tab Tab) error {
+	_, err := cmux("close-surface", "--surface", tab.Surface, "--workspace", tab.Workspace, "--force")
 	return err
 }

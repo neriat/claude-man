@@ -14,6 +14,7 @@ Tested on 2026-12-29 with Claude Code 2.1.358 and cmux 0.65.2 on macOS, using th
 | Does `SendMessage` reach a thread by its `-n` name? | Yes. A reply finished within about a second. |
 | How does such a message look in the transcript? | `isMeta: true` with `origin.kind: "peer"`, so `read` can't skip all meta messages. |
 | What happens when a tab closes? | The session file disappears within about 2 seconds. The cmux record stays and can still say `idle`, so it can't be used to tell whether a session is live. |
+| Does Claude lock the worktree it runs in? | Yes, with the reason `claude session <name> (pid <n> start <date>)`. |
 | Can a closed worktree thread be resumed? | Yes, from its worktree folder, with its memory intact. |
 | Can a tab be focused from the command line? | Yes. `cmux focus-panel` accepts tab and workspace IDs, and fails with "Surface not found" for an unknown tab. |
 

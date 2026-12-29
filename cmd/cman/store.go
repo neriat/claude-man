@@ -26,13 +26,14 @@ type Project struct {
 // Thread is what is saved about a thread. Live state and tab IDs are looked
 // up each time instead, so they can't go stale.
 type Thread struct {
-	Slug      string    `json:"slug"`
-	Title     string    `json:"title"`
-	SessionID string    `json:"session_id"`
-	Cwd       string    `json:"cwd"`
-	Worktree  bool      `json:"worktree"`
-	Created   time.Time `json:"created"`
-	Past      []string  `json:"past_sessions,omitempty"` // before each /cman:clear, oldest first
+	Slug      string     `json:"slug"`
+	Title     string     `json:"title"`
+	SessionID string     `json:"session_id"`
+	Cwd       string     `json:"cwd"`
+	Worktree  bool       `json:"worktree"`
+	Created   time.Time  `json:"created"`
+	Past      []string   `json:"past_sessions,omitempty"` // before each /cman:clear, oldest first
+	Done      *time.Time `json:"done,omitempty"`          // when it was finished and archived
 }
 
 func homePath(env, fallback string) string {
@@ -106,6 +107,7 @@ func loadProject(name string) (*Project, error) {
 	return p, nil
 }
 
+func (p *Project) notes() string                { return filepath.Join(p.Dir, "notes.md") }
 func (p *Project) threadDir(slug string) string { return filepath.Join(p.Dir, "threads", slug) }
 func (p *Project) brief(slug string) string     { return filepath.Join(p.threadDir(slug), "brief.md") }
 func (p *Project) result(slug string) string    { return filepath.Join(p.threadDir(slug), "result.md") }

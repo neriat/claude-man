@@ -21,11 +21,14 @@ const usage = `usage: cman <command> [arguments]
   attach <slug> --project <p> --session <session-id> [--title <text>]
   detach <slug|session-id> [--project <p>]
   wait  <slug> --project <p> [--since <ms>] [--timeout <seconds>]
-  list  --project <p> [--all] [--claim]
+  list  --project <p> [--all] [--done] [--claim]
   find  <query> --project <p> [--all]
   read  <slug|session-id> [--project <p>] [--last <n>]
   focus <slug|session-id> [--project <p>]
   close <slug> --project <p> [--force]
+  done  <slug|session-id> [--project <p>] --check
+  done  <slug|session-id> [--project <p>] [--note <text>]... [--force]
+  remove-worktree <slug> --project <p> --path <path>
   panel --session <session-id>
   rebind --from <session-id> [--to <session-id>] [--project <p>] [--slug <slug>]
 `
@@ -184,9 +187,10 @@ func run(args []string, out io.Writer) error {
 
 	case "list", "find":
 		all := fs.Bool("all", false, "")
-		claim := new(bool)
+		claim, done := new(bool), new(bool)
 		if cmd == "list" {
 			fs.BoolVar(claim, "claim", false, "")
+			fs.BoolVar(done, "done", false, "")
 		}
 		pos, err := parse(fs, args[1:])
 		if err != nil {
@@ -211,7 +215,7 @@ func run(args []string, out io.Writer) error {
 					return err
 				}
 			}
-			rows, err := listThreads(p, *all)
+			rows, err := listThreads(p, *all, *done)
 			if err != nil {
 				return err
 			}
@@ -284,6 +288,57 @@ func run(args []string, out io.Writer) error {
 			return err
 		}
 		return printJSON(out, res)
+
+	case "done":
+		check := fs.Bool("check", false, "")
+		force := fs.Bool("force", false, "")
+		var notes stringList
+		fs.Var(&notes, "note", "")
+		target, err := one("slug or session ID")
+		if err != nil {
+			return err
+		}
+		p, t, err := findThread(*project, target)
+		if err != nil {
+			return err
+		}
+		if *check {
+			if *force || len(notes) > 0 {
+				return errors.New("--check changes nothing, so it can't be combined with --note or --force")
+			}
+			res, err := checkDone(p, t)
+			if err != nil {
+				return err
+			}
+			return printJSON(out, res)
+		}
+		if err := finishThread(p, t, notes, *force); err != nil {
+			return err
+		}
+		return printJSON(out, map[string]string{"project": p.Name, "slug": t.Slug, "state": stateDone})
+
+	case "remove-worktree":
+		path := fs.String("path", "", "")
+		slug, err := one("slug")
+		if err != nil {
+			return err
+		}
+		if *path == "" {
+			return errors.New("remove-worktree needs --path")
+		}
+		p, err := loadProject(*project)
+		if err != nil {
+			return err
+		}
+		t, err := p.thread(slug)
+		if err != nil {
+			return err
+		}
+		w, err := removeWorktree(t, *path)
+		if err != nil {
+			return err
+		}
+		return printJSON(out, map[string]string{"removed": w.Path, "branch_kept": w.Branch})
 
 	case "close":
 		force := fs.Bool("force", false, "")

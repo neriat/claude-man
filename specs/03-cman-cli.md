@@ -43,12 +43,12 @@ Makes an existing session a thread. If it is running, no tab is opened and the o
 Removes the thread from `threads.json` and nothing else. With a session ID, `--project` isn't needed.
 
 ### `wait <slug> [--since <ms>] [--timeout <s>]`
-Blocks until the thread's status changes after `since` (default: now) to `idle`, `waiting` or `background`, or the session is gone. Prints `{"slug", "state", "waiting_for", "since", "result", "result_updated"}`. `result` is the path, or empty if there is none; `result_updated` says whether it was written after the given `since`. If the thread moved to a new session through `/cman:clear`, the state is `cleared`. Pass the printed `since` to the next `wait` so nothing in between is missed. Checks once a second. Timeout defaults to 6 hours and reports `"state": "timeout"`.
+Blocks until the thread's status changes after `since` (default: now) to `idle`, `waiting` or `background`, or the session is gone. Prints `{"slug", "state", "waiting_for", "since", "result", "result_updated"}`. `result` is the path, or empty if there is none; `result_updated` says whether it was written after the given `since`. If the thread moved to a new session through `/cman:clear`, the state is `cleared`. If it was finished with `done`, it is `done` instead of `closed`. Pass the printed `since` to the next `wait` so nothing in between is missed. Checks once a second. Timeout defaults to 6 hours and reports `"state": "timeout"`.
 
 A thread that has never started, for example because of a trust prompt, is not treated as closed; `wait` keeps waiting for it.
 
-### `list [--all] [--claim]`
-Every thread with its slug, `SendMessage` name, title, session ID, folder, creation time, `since`, and live state: `busy`, `idle`, `waiting`, `background` (turn ended, but a command it started is still running), `closed` or `not_started`. `--all` adds every other live Claude session on this Mac. `--claim` makes the caller the project's manager even if another one is running; `/cman:manage` uses it when it starts.
+### `list [--all] [--done] [--claim]`
+Every thread with its slug, `SendMessage` name, title, session ID, folder, creation time, `since`, and live state: `busy`, `idle`, `waiting`, `background` (turn ended, but a command it started is still running), `closed` or `not_started`. `--all` adds every other live Claude session on this Mac. Finished threads are only counted, in `done_threads`, unless they are running again; `--done` lists them too. `--claim` makes the caller the project's manager even if another one is running; `/cman:manage` uses it when it starts.
 
 ### `find <query> [--all]`
 Searches titles, briefs, results and notes in the project. `--all` also runs `cmux vault search`. Hits in a session from before a `/cman:clear` have source `past_session` and the thread's slug. Each hit has a source, session ID, title, live state and snippet.
@@ -61,6 +61,15 @@ Finds the session's current tab and workspace, then runs `cmux focus-panel --pan
 
 ### `close <slug>`
 Closes the tab. Refuses while the thread is `busy` or `waiting`, unless `--force` is given. State files, conversation and worktree are kept.
+
+### `done <slug|session-id> [--project <p>] --check`
+Changes nothing. Prints the thread's state, the manager's session name if it is running, the thread's lines in `notes.md`, and every linked worktree it worked in: `branch`, `uncommitted`, `unpushed`, `ignored`, `started_in`, and `keep_because`, which is empty if the folder can be removed. The thread's own session doesn't count as using it.
+
+### `done <slug|session-id> [--project <p>] [--note <text>]... [--force]`
+Adds the notes to `notes.md`, marks the thread done and closes its tab. Refuses while it is `busy`, `waiting` or `background` without `--force`, unless the thread calls it on itself. If the tab can't be closed, the thread isn't marked.
+
+### `remove-worktree <slug> --project <p> --path <path>`
+Deletes a worktree folder with `git worktree remove`, without `--force`, and keeps the branch. Checks again first, and refuses if the thread never worked in it, or it is the main checkout, has uncommitted files or commits on no remote, is locked (a lock left by a Claude session that has ended doesn't count), has another worktree inside it, or a running session is in it.
 
 ### `panel --session <session-id>`
 What the panel draws for that session: `{"project", "now", "rows", "closed"}`, with one row per running session of its project, the manager first. `project` is empty if the session belongs to none. See [05](05-panel.md).
@@ -75,7 +84,7 @@ Used by `/cman:clear`. Gives a tab's place in its project to its next session: a
   project.md            goal, standing instructions, repo paths
   notes.md              lasting decisions and findings
   manager               session ID of the manager
-  threads.json          slug, title, session_id, cwd, worktree, created, past_sessions
+  threads.json          slug, title, session_id, cwd, worktree, created, past_sessions, done
   threads/<slug>/brief.md
   threads/<slug>/result.md
 ```

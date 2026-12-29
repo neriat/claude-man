@@ -8,7 +8,7 @@ It sits above the prompt because Claude Code gives plugins no place below it, wh
 
 A session belongs to a project if it is one of its threads or its manager. The manager is the last session that ran `cman init`, `open` or `wait` for the project and isn't one of its threads. `cman list` counts too, but only with `--claim` or if the recorded manager isn't running, so an outside session can look at a project without taking over. A manager started before this version gets its panel at its next `cman` command.
 
-With fewer than two running sessions nothing is drawn. Closed threads are only counted.
+With fewer than two running sessions nothing is drawn. Closed threads are only counted, and finished ones aren't shown at all.
 
 ## What a row says
 

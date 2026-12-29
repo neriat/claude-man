@@ -48,7 +48,7 @@ To run a slash command in its own tab instead of in the manager, use `/cman:new-
 /cman:new-thread find out why the nightly job is slow
 ```
 
-The first runs `/linear-impl` in the new tab. The second names no skill, so it opens a plain task. Write the skill's name without its slash, and run `/cman:new-thread help` for more. `/cman:detached` is an alias.
+The first runs `/linear-impl` in the new tab. The second names no skill, so it opens a plain task. Write the skill's name without its slash, and run `/cman:new-thread help` for more.
 
 With the slash it works too, but Claude Code then also loads that command's instructions into the manager, which is told to ignore them.
 
@@ -60,13 +60,20 @@ With the slash it works too, but Claude Code then also loads that command's inst
 | `/cman:attach my-project` | Any other session | Adds this session to the project |
 | `/cman:detach <thread>` | Manager | Takes the thread out of the project |
 | `/cman:detach` | A thread | Takes this session out of its project |
-
 | `/cman:clear` | Thread or manager | Clears the tab like `/clear`, but keeps its place in the project |
 | `/cman:clear my-project [name]` | Any other session | Clears it and adds it as a new thread |
 
+Detaching keeps the tab, the conversation and all files. A session you attach while it is running shows the panel after its next prompt.
+
 Plain `/clear` starts a session the project doesn't know, so the tab leaves the project. After `/cman:clear`, the manager can still read the thread's earlier conversation, and a cleared manager starts again from its notes and thread list.
 
-Detaching keeps the tab, the conversation and all files. A session you attach while it is running shows the panel after its next prompt.
+### Finish a thread
+
+Run `/cman:done <thread>` in the manager, or `/cman:done` in the thread itself. It saves lasting findings to the project's notes, closes the tab and archives the thread. A thread that finishes itself sends its summary to the manager. You are asked first if the thread is still working or has work that isn't committed and pushed.
+
+If the thread used a worktree and everything in it is pushed, the manager offers to delete the folder. Branches are never deleted, but ignored files such as `.env` go with the folder. A squash-merged branch that was deleted on GitHub counts as not pushed, so its worktree is kept.
+
+A finished thread leaves the list and the panel. You can still ask about its work, or say "reopen the api thread" to bring it back.
 
 ### The panel
 
@@ -86,7 +93,7 @@ The first thread in a new folder stops at Claude's trust prompt until you answer
 ## Where things are
 
 - `skills/manage/SKILL.md`: how the manager behaves
-- `skills/new-thread/`, `attach/`, `detach/`, `clear/`: those commands. `skills/detached/SKILL.md` is a link to `new-thread`.
+- `skills/new-thread/`, `attach/`, `detach/`, `clear/`, `done/`: those commands
 - `hooks/register.tsx`: the panel and `/cman:clear`
 - `cmd/cman/`: the `cman` command they use
 - `specs/`: the design, and what was tested

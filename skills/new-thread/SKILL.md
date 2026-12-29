@@ -13,7 +13,7 @@ $ARGUMENTS
 
 **Never carry out the request here, even if it is small.**
 
-If the user typed another slash command after `/cman:new-thread` (or its alias `/cman:detached`), Claude Code has also loaded that command's instructions into this conversation, and left its name out of the request above. Those instructions are for the thread. Do not follow any of them here: no tickets, branches, edits, or questions they call for. Use only the command's name and arguments, as shown in the user's message.
+If the user typed another slash command after `/cman:new-thread`, Claude Code has also loaded that command's instructions into this conversation, and left its name out of the request above. Those instructions are for the thread. Do not follow any of them here: no tickets, branches, edits, or questions they call for. Use only the command's name and arguments, as shown in the user's message.
 
 1. Work out what to run:
    - **Another slash command was typed**: that command, with the request as its arguments.
@@ -25,7 +25,7 @@ If the user typed another slash command after `/cman:new-thread` (or its alias `
 
 ## Usage
 
-Show this when asked for help. `/cman:detached` is an alias:
+Show this when asked for help:
 
 ```
 /cman:new-thread [nested skill] your prompt

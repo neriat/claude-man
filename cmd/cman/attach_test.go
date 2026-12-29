@@ -104,7 +104,7 @@ func TestDetach(t *testing.T) {
 	e.wantThreads(1)
 	e.fails("isn't in any project", "detach", other)
 	e.write(e.project.managerFile(), managerID+"\n")
-	e.fails("only threads can be detached", "detach", managerID)
+	e.fails("not one of its threads", "detach", managerID)
 }
 
 func TestListKeepsRunningManager(t *testing.T) {
