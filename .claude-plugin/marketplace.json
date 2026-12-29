@@ -9,8 +9,8 @@
       "name": "cman",
       "source": {
         "source": "archive",
-        "url": "https://api.github.com/repos/neriat/claude-man/releases/assets/963931535",
-        "sha256": "8449a5148e99d5b705302ddd3b9e384c40c71fd2250e917154ddb048f720b5f8"
+        "url": "https://api.github.com/repos/neriat/claude-man/releases/assets/963970839",
+        "sha256": "c7743a7207b09e0b1ea1a6eb7e224879ffa2c13ed027f0cbb3578a3addee142b"
       },
       "description": "Run a project from one manager session that delegates work to other Claude sessions in cmux tabs.",
       "strict": false,
