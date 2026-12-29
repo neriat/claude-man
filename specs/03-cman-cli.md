@@ -56,12 +56,16 @@ Finds the session's current tab and workspace, then runs `cmux focus-panel --pan
 ### `close <slug>`
 Closes the tab. Refuses while the thread is `busy` or `waiting`, unless `--force` is given. State files, conversation and worktree are kept.
 
+### `panel --session <session-id>`
+What the panel draws for that session: `{"project", "now", "rows", "closed"}`, with one row per running session of its project, the manager first. `project` is empty if the session belongs to none. See [05](05-panel.md).
+
 ## State
 
 ```
 ~/.claude-man/projects/<project>/
   project.md            goal, standing instructions, repo paths
   notes.md              lasting decisions and findings
+  manager               session ID of the manager
   threads.json          slug, title, session_id, cwd, worktree, created
   threads/<slug>/brief.md
   threads/<slug>/result.md

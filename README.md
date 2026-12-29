@@ -52,13 +52,27 @@ The first runs `/linear-impl` in the new tab. The second names no skill, so it o
 
 With the slash it works too, but Claude Code then also loads that command's instructions into the manager, which is told to ignore them.
 
+### The panel
+
+Once a project has a running thread, the manager and every thread show a panel above the prompt:
+
+```
+my-project · 1 needs you · ctrl+x tab, then ↑/↓ and Enter to switch
+● manager  idle       Both threads are running.                    2m · 64k
+○ api      working    Run the integration tests                   12m · 174k
+○ db       needs you  Merge the migration first?                   3m · 90k
+```
+
+`●` marks the tab you are in. Each row shows what the session is doing, the question it is stuck on, or where it stopped, then how long it has been in that state and how full its context is. Press ctrl+x then tab, choose with the arrows, and press Enter to go to that tab; clicking a row works too. The selection starts on a session that needs you. ctrl+x ctrl+a collapses the panel.
+
 The first thread in a new folder stops at Claude's trust prompt until you answer it in its tab.
 
 ## Where things are
 
 - `skills/manage/SKILL.md`: how the manager behaves
 - `skills/detached/SKILL.md`: the `/cman:detached` command
-- `cmd/cman/`: the `cman` command it uses
+- `hooks/register.tsx`: the panel
+- `cmd/cman/`: the `cman` command they use
 - `specs/`: the design, and what was tested
 - `~/.claude-man/projects/`: your projects' notes, briefs and results
 
@@ -66,7 +80,7 @@ The first thread in a new folder stops at Claude's trust prompt until you answer
 
 Needs Go 1.25 or later and `jq`.
 
-- `make test` runs the tests against a fake `cmux`.
+- `make test` runs the Go tests against a fake `cmux`, and the panel's tests.
 - `make build && claude --plugin-dir .` runs your working copy without installing it.
 - To release, raise `version` in `.claude-plugin/plugin.json`, commit, and run `scripts/release.sh`. It tags the commit, uploads the zip to GitHub Releases and points the marketplace at it. If it fails partway, fix the cause and run it again; it continues where it stopped.
 - Every committed file ships in the zip unless `.gitattributes` marks it `export-ignore`. Add new development-only files there.

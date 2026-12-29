@@ -24,6 +24,7 @@ const usage = `usage: cman <command> [arguments]
   read  <slug|session-id> [--project <p>] [--last <n>]
   focus <slug|session-id> [--project <p>]
   close <slug> --project <p> [--force]
+  panel --session <session-id>
 `
 
 func main() {
@@ -93,6 +94,9 @@ func run(args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
+		if err := p.setManager(); err != nil {
+			return err
+		}
 		return printJSON(out, map[string]string{"project": p.Name, "path": p.Dir})
 
 	case "open":
@@ -108,6 +112,9 @@ func run(args []string, out io.Writer) error {
 		}
 		p, err := loadProject(*project)
 		if err != nil {
+			return err
+		}
+		if err := p.setManager(); err != nil {
 			return err
 		}
 		var res *openResult
@@ -135,6 +142,9 @@ func run(args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
+		if err := p.setManager(); err != nil {
+			return err
+		}
 		res, err := waitThread(p, slug, *since, time.Duration(*timeout)*time.Second)
 		if err != nil {
 			return err
@@ -154,6 +164,9 @@ func run(args []string, out io.Writer) error {
 		if cmd == "list" {
 			if len(pos) != 0 {
 				return errors.New("list takes no arguments besides flags")
+			}
+			if err := p.setManager(); err != nil {
+				return err
 			}
 			rows, err := listThreads(p, *all)
 			if err != nil {
@@ -196,6 +209,19 @@ func run(args []string, out io.Writer) error {
 			return err
 		}
 		res, err := focusSession(id)
+		if err != nil {
+			return err
+		}
+		return printJSON(out, res)
+
+	case "panel":
+		session := fs.String("session", "", "")
+		if pos, err := parse(fs, args[1:]); err != nil {
+			return err
+		} else if len(pos) != 0 || !uuidRE.MatchString(*session) {
+			return errors.New("panel needs --session <session-id>")
+		}
+		res, err := panel(*session)
 		if err != nil {
 			return err
 		}

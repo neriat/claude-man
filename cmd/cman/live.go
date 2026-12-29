@@ -83,12 +83,18 @@ func readSession(path string) (Session, error) {
 	return s, fmt.Errorf("%s doesn't look like a Claude Code session file (%v)", path, err)
 }
 
+// transcriptPath checks each folder for the file. A glob would list every
+// folder's contents, which is slow with thousands of saved conversations.
 func transcriptPath(sessionID string) string {
-	m, _ := filepath.Glob(filepath.Join(claudeDir(), "projects", "*", sessionID+".jsonl"))
-	if len(m) == 0 {
-		return ""
+	root := filepath.Join(claudeDir(), "projects")
+	dirs, _ := os.ReadDir(root)
+	for _, d := range dirs {
+		path := filepath.Join(root, d.Name(), sessionID+".jsonl")
+		if _, err := os.Stat(path); err == nil {
+			return path
+		}
 	}
-	return m[0]
+	return ""
 }
 
 // stateOf gives a session's state. A new session is briefly idle before it

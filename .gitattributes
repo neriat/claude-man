@@ -5,5 +5,6 @@
 /go.mod export-ignore
 /Makefile export-ignore
 /.gitignore export-ignore
+/hooks/*.test.tsx export-ignore
 /.gitattributes export-ignore
 /.claude-plugin/marketplace.json export-ignore

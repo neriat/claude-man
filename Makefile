@@ -10,6 +10,7 @@ build:
 test:
 	go vet ./...
 	go test ./...
+	claude plugin test .
 
 # The installable plugin: every committed file except those marked export-ignore
 # in .gitattributes, plus a binary for both Apple silicon and Intel.

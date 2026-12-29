@@ -18,7 +18,8 @@ claude-man gives you the Claude Desktop "Projects" experience locally. You talk 
 2. Keep every thread visible. You can open its tab, read it, and type in it at any time.
 3. Answer "what did we find about X?" from past work, naming the session the answer came from.
 4. Jump to any thread by describing it, without hunting through tabs.
-5. Use only the Claude subscription.
+5. See at a glance which thread is stuck, and on what.
+6. Use only the Claude subscription.
 
 ## Non-goals
 
@@ -43,4 +44,6 @@ claude-man gives you the Claude Desktop "Projects" experience locally. You talk 
 - **`/cman:manage <project>`**: a skill that turns the current session into the manager ([02](02-manager-behavior.md)).
 - **`cman`**: a small Go program that handles tabs, session lookup and project state ([03](03-cman-cli.md)).
 
-There is no daemon, hook, MCP server or custom message bus. Claude Code's `SendMessage` carries messages between sessions.
+- **The panel**: a plugin hooks module that draws the project's sessions above the prompt ([05](05-panel.md)).
+
+There is no daemon, MCP server or custom message bus. Claude Code's `SendMessage` carries messages between sessions.
