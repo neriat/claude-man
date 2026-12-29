@@ -1,0 +1,14 @@
+{
+  "name": "cman",
+  "description": "Local marketplace for the cman plugin",
+  "owner": {
+    "name": "Neria"
+  },
+  "plugins": [
+    {
+      "name": "cman",
+      "source": "./",
+      "description": "Run a project from one manager session that delegates work to other Claude sessions in cmux tabs."
+    }
+  ]
+}
