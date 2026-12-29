@@ -159,6 +159,27 @@ func TestOpenLaunchesInteractiveSubscriptionSession(t *testing.T) {
 	e.fails("already exists", "open", "fix-bug", "--project", "demo", "--cwd", e.repo)
 }
 
+func TestOpenVerbatim(t *testing.T) {
+	e := setup(t, "ok")
+	e.write(e.project.brief("dash"), "-p hi")
+	e.fails("can't start with a dash", "open", "dash", "--project", "demo", "--cwd", e.repo, "--verbatim")
+	text := "/linear-impl it's \"$HOME\" `date`\nsecond line"
+	e.write(e.project.brief("a"), text)
+	e.must("open", "a", "--project", "demo", "--cwd", e.repo, "--verbatim")
+	_, command, ok := strings.Cut(strings.TrimSpace(e.log()), "--command ")
+	if !ok || strings.Contains(command, "\n") {
+		t.Fatalf("want a one-line command, got %q", command)
+	}
+	// Run the command with a claude that prints its last argument.
+	e.write("bin/claude", "#!/bin/sh\nfor a; do :; done\nprintf %s \"$a\"\n")
+	os.Chmod(filepath.Join(e.dir, "bin/claude"), 0o755)
+	command, _, _ = strings.Cut(command, "\nread-screen")
+	out, err := exec.Command("sh", "-c", command).Output()
+	if err != nil || string(out) != text {
+		t.Fatalf("claude got %q, %v", out, err)
+	}
+}
+
 func TestOpenWorktree(t *testing.T) {
 	e := setup(t, "ok")
 	e.write(e.project.brief("a"), "do it")

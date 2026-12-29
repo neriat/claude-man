@@ -16,7 +16,7 @@ import (
 const usage = `usage: cman <command> [arguments]
 
   init  <project> --goal <text> [--repo <path>]...
-  open  <slug> --project <p> --cwd <path> [--title <text>] [--worktree]
+  open  <slug> --project <p> --cwd <path> [--title <text>] [--worktree] [--verbatim]
   open  <slug> --project <p> --resume
   wait  <slug> --project <p> [--since <ms>] [--timeout <seconds>]
   list  --project <p> [--all]
@@ -100,6 +100,7 @@ func run(args []string, out io.Writer) error {
 		fs.StringVar(&o.Cwd, "cwd", "", "")
 		fs.StringVar(&o.Title, "title", "", "")
 		fs.BoolVar(&o.Worktree, "worktree", false, "")
+		fs.BoolVar(&o.Verbatim, "verbatim", false, "")
 		resume := fs.Bool("resume", false, "")
 		slug, err := one("slug")
 		if err != nil {
@@ -112,7 +113,7 @@ func run(args []string, out io.Writer) error {
 		var res *openResult
 		if *resume {
 			if o != (openOptions{}) {
-				return errors.New("--resume can't be combined with --cwd, --title or --worktree")
+				return errors.New("--resume can't be combined with --cwd, --title, --worktree or --verbatim")
 			}
 			res, err = resumeThread(p, slug)
 		} else {

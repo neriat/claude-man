@@ -41,11 +41,23 @@ Then talk to it:
 - "What did we find about the cache?"
 - "I want to focus on the worker that does the migration"
 
+To run a slash command in its own tab instead of in the manager, use `/cman:detached [nested skill] your prompt`:
+
+```
+/cman:detached linear-impl add retry to the price fetcher
+/cman:detached find out why the nightly job is slow
+```
+
+The first runs `/linear-impl` in the new tab. The second names no skill, so it opens a plain task. Write the skill's name without its slash, and run `/cman:detached help` for more.
+
+With the slash it works too, but Claude Code then also loads that command's instructions into the manager, which is told to ignore them.
+
 The first thread in a new folder stops at Claude's trust prompt until you answer it in its tab.
 
 ## Where things are
 
 - `skills/manage/SKILL.md`: how the manager behaves
+- `skills/detached/SKILL.md`: the `/cman:detached` command
 - `cmd/cman/`: the `cman` command it uses
 - `specs/`: the design, and what was tested
 - `~/.claude-man/projects/`: your projects' notes, briefs and results

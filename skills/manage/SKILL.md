@@ -48,6 +48,17 @@ Don't use subagents for work that should be a thread: the user wants to see it a
 
 If another live thread is changing the same folder without a worktree, warn the user before opening a second one there.
 
+## Run a slash command in a thread
+
+When the user names a slash command to run in a new tab or thread, such as "run /linear-impl in a new tab for X", or uses `/cman:detached`:
+
+1. Write **only** the command and its arguments to `brief.md`, exactly as the user gave them, starting with `/`. Add nothing: any extra text becomes part of the arguments.
+2. Run `cman open` as above with `--verbatim`. Don't add `--worktree` unless the user asks, since such commands often create their own.
+3. Choose `--cwd` from what the user said or the arguments. If the project has several repos and it isn't clear which, ask.
+4. Continue from step 3 of "Open a thread".
+
+Only do this for a command the user named for this request. Never pick one yourself: some are reserved for the user to start.
+
 ## Continue a thread
 
 1. Run `cman list` and note the thread's `name` and `since`. If it is `closed`, run `cman open <slug> --resume` first, then `cman list` again.

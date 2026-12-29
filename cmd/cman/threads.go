@@ -22,6 +22,7 @@ type openOptions struct {
 	Cwd      string
 	Title    string
 	Worktree bool
+	Verbatim bool // send brief.md itself as the first message
 }
 
 type openResult struct {
@@ -63,8 +64,12 @@ func openThread(p *Project, slug string, o openOptions) (*openResult, error) {
 	if err != nil {
 		return nil, err
 	}
-	if info, err := os.Stat(p.brief(slug)); err != nil || info.Size() == 0 {
+	brief, err := os.ReadFile(p.brief(slug))
+	if err != nil || strings.TrimSpace(string(brief)) == "" {
 		return nil, fmt.Errorf("write the brief first, at %s", p.brief(slug))
+	}
+	if o.Verbatim && brief[0] == '-' {
+		return nil, errors.New("a --verbatim message can't start with a dash: claude would read it as a flag")
 	}
 	if o.Worktree && exec.Command("git", "-C", cwd, "rev-parse", "--verify", "-q", "HEAD").Run() != nil {
 		return nil, fmt.Errorf("%s isn't a git repo with at least one commit, so --worktree can't be used", cwd)
@@ -85,8 +90,16 @@ func openThread(p *Project, slug string, o openOptions) (*openResult, error) {
 	if o.Worktree {
 		args += " --worktree " + name
 	}
-	prompt := fmt.Sprintf("Read %s and carry out the task it describes. Before you stop, write your report to %s.", p.brief(slug), p.result(slug))
-	res, err := launch(p, t, pane, cwd, args+" "+shellQuote(prompt))
+	if o.Verbatim {
+		// A slash command only runs if it is the whole first message, so the
+		// report request goes in the system prompt. The shell reads the
+		// message from the file, so its contents never need quoting.
+		report := fmt.Sprintf("When you finish the user's first request, also write a short report to %s: what was done, what was verified and how, links, and anything skipped or still open. Keep it up to date after follow-ups.", p.result(slug))
+		args += " --append-system-prompt " + shellQuote(report) + ` "$(cat ` + shellQuote(p.brief(slug)) + `)"`
+	} else {
+		args += " " + shellQuote(fmt.Sprintf("Read %s and carry out the task it describes. Before you stop, write your report to %s.", p.brief(slug), p.result(slug)))
+	}
+	res, err := launch(p, t, pane, cwd, args)
 	if err != nil || res.State == stateFailed {
 		if rmErr := p.remove(t.SessionID); rmErr != nil {
 			return nil, errors.Join(err, rmErr)

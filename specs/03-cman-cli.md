@@ -11,7 +11,7 @@ All commands take `--project <name>`, except `init`. `read` and `focus` don't ne
 ### `init <project> --goal <text> [--repo <path>]...`
 Creates the project folder. Refuses if it exists. Names use `a-z`, `0-9` and `-`.
 
-### `open <slug> --cwd <path> [--title <text>] [--worktree]`
+### `open <slug> --cwd <path> [--title <text>] [--worktree] [--verbatim]`
 Requires `brief.md` to exist and the slug to be unused. Then:
 
 1. Generate the session ID and save the thread to `threads.json`.
@@ -21,6 +21,7 @@ Requires `brief.md` to exist and the slug to be unused. Then:
    claude --add-dir <thread folder> --session-id <id> -n <project>-<slug> [--worktree <project>-<slug>] '<prompt>'
    ```
    The prompt only points to the brief, so its contents never need shell quoting. `--add-dir` takes several values, so it must not come right before the prompt.
+   With `--verbatim`, the first message is the content of `brief.md` itself, which lets it be a slash command. The shell reads it from the file. The request to write `result.md` then goes in `--append-system-prompt`.
 3. Wait up to 30 seconds for the session to register.
 
 Output: `{"slug", "name", "session_id", "surface", "state", "since"}`. `name` is the `SendMessage` address. `since` is passed to `wait`.

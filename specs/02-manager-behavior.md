@@ -30,6 +30,16 @@ A request with independent parts can become several threads. Dependent parts sta
 
 If another thread is editing the same folder without a worktree, the manager warns you before opening a second one.
 
+## Running a slash command in a thread
+
+A slash command typed in the manager runs in the manager. To run it in its own tab, use `/cman:detached [nested skill] your prompt`, or ask in words ("run /linear-impl in a new tab for X").
+
+The command and its arguments become the thread's first message, unchanged, so it runs as if you had typed it there. This also works for skills with `disable-model-invocation`, because you named the command. The manager never chooses a command itself. No worktree is added unless you ask, since such commands often create their own.
+
+The command's own slash is best left out. Claude Code treats two slash commands in a row as stacked: it loads both sets of instructions into the manager and drops the second command's name from the first one's arguments. The `detached` skill handles that form too, by telling the manager to ignore the second set.
+
+`/cman:detached` followed by plain text opens a normal thread for it, even if the manager would have answered directly.
+
 ## Continuing a thread
 
 Take the thread's current `since` from `cman list`, then send the message with `SendMessage` and start `cman wait --since <that value>` in the background. Without `since`, a reply that finishes within a second could be missed. If the thread is closed, `cman open --resume` brings it back first.
