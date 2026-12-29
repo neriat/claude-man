@@ -17,7 +17,6 @@ Requires `brief.md` to exist and the slug to be unused. Then:
 1. Generate the session ID and save the thread to `threads.json`.
 2. Open a tab in the caller's pane, without focus, running:
    ```
-   unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN;
    claude --add-dir <thread folder> --session-id <id> -n <project>-<slug> [--worktree <project>-<slug>] '<prompt>'
    ```
    The prompt only points to the brief, so its contents never need shell quoting. `--add-dir` takes several values, so it must not come right before the prompt.

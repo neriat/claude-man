@@ -2,7 +2,7 @@
 
 Run a project from one Claude Code session. The **manager** answers quick questions itself and sends everything else to other Claude sessions, each in its own cmux tab. You can ask about their work later, or ask the manager to switch you to one.
 
-Threads are ordinary interactive `claude` sessions, so they use your Claude subscription, not the API.
+Threads are ordinary interactive `claude` sessions, so they use your Claude subscription, not the API, unless `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN` is set in your shell.
 
 ## Requirements
 

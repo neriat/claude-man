@@ -46,11 +46,10 @@ func newUUID() string {
 
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
-// launchCommand starts Claude on the subscription login: either API variable
-// would take precedence over it. --add-dir takes several values, so another
-// flag must follow it before any prompt.
+// launchCommand starts an interactive Claude session. --add-dir takes several
+// values, so another flag must follow it before any prompt.
 func launchCommand(threadDir, rest string) string {
-	return "unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN; claude --add-dir " + shellQuote(threadDir) + " " + rest
+	return "claude --add-dir " + shellQuote(threadDir) + " " + rest
 }
 
 func openThread(p *Project, slug string, o openOptions) (*openResult, error) {

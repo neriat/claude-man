@@ -37,7 +37,7 @@ claude-man gives you the Claude Desktop "Projects" experience locally. You talk 
 | Placement | A background tab in the manager's own pane. Focus does not move. |
 | Isolation | Threads that change code in a git repo use `claude --worktree`. Read-only threads, folders without git, and threads where you ask for no worktree run in the folder itself. |
 | Language | `cman` is written in Go with only the standard library, compiled to one binary. Chosen over Python for startup time (about 30 ms less per call), at the cost of a build step. |
-| Billing | Threads are interactive `claude` sessions, never `claude -p` or `--bare`. `ANTHROPIC_API_KEY` and `ANTHROPIC_AUTH_TOKEN` are unset before launch, because either one overrides the subscription login. |
+| Billing | Threads are interactive `claude` sessions, never `claude -p` or `--bare`. They use the login `claude` already has. `cman` doesn't clear `ANTHROPIC_API_KEY` or `ANTHROPIC_AUTH_TOKEN`, and either one, if set, overrides the subscription login. |
 
 ## Parts
 

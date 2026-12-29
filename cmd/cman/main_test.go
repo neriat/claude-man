@@ -137,7 +137,7 @@ func TestInit(t *testing.T) {
 	e.fails("no project", "list", "--project", "fresh")
 }
 
-func TestOpenLaunchesInteractiveSubscriptionSession(t *testing.T) {
+func TestOpenLaunchesInteractiveSession(t *testing.T) {
 	e := setup(t, "ok")
 	e.fails("write the brief first", "open", "fix-bug", "--project", "demo", "--cwd", e.repo)
 	e.write(e.project.brief("fix-bug"), "do it")
@@ -146,7 +146,7 @@ func TestOpenLaunchesInteractiveSubscriptionSession(t *testing.T) {
 		t.Fatalf("unexpected result %+v", r)
 	}
 	log := e.log()
-	for _, want := range []string{"--pane pane:7", "--focus false", "unset ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN; claude ", "--session-id " + r.SessionID + " -n demo-fix-bug 'Read "} {
+	for _, want := range []string{"--pane pane:7", "--focus false", "claude --add-dir ", "--session-id " + r.SessionID + " -n demo-fix-bug 'Read "} {
 		if !strings.Contains(log, want) {
 			t.Errorf("launch is missing %q:\n%s", want, log)
 		}
