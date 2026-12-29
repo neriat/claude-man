@@ -1,5 +1,6 @@
 # Development files, left out of the released plugin. Everything else ships.
 /cmd export-ignore
+/docs export-ignore
 /specs export-ignore
 /scripts export-ignore
 /go.mod export-ignore

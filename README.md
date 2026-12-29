@@ -107,3 +107,7 @@ Needs Go 1.25 or later and `jq`.
 - `make build && claude --plugin-dir .` runs your working copy without installing it.
 - To release, raise `version` in `.claude-plugin/plugin.json`, commit, and run `scripts/release.sh`. It tags the commit, uploads the zip to GitHub Releases and points the marketplace at it. If it fails partway, fix the cause and run it again; it continues where it stopped.
 - Every committed file ships in the zip unless `.gitattributes` marks it `export-ignore`. Add new development-only files there.
+
+## License
+
+[MIT](LICENSE)

@@ -3,3 +3,5 @@ dist/
 tsconfig.json
 .claude-plugin/types/
 .claude/worktrees/
+docs/.taste-skill/
+docs/shots/
