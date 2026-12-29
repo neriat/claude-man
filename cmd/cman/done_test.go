@@ -180,6 +180,25 @@ func TestDone(t *testing.T) {
 	}
 }
 
+// The session leaves the registry before its process ends.
+func TestDoneWaitsForProcess(t *testing.T) {
+	e := setup(t, "ok")
+	registerTimeout = 10 * time.Second
+	e.addThread("a", other)
+	proc := exec.Command("sleep", "0.4")
+	if err := proc.Start(); err != nil {
+		t.Fatal(err)
+	}
+	go proc.Wait()
+	e.write("claude/sessions/1.json", fmt.Sprintf(`{"pid":%d,"sessionId":%q,"status":"idle"}`, proc.Process.Pid, other))
+	e.write("bin/cmux", strings.Replace(fakeCmux, "case \"$1\" in", "[ \"$1\" = close-surface ] && rm \"$CLAUDE_CONFIG_DIR/sessions/1.json\"\ncase \"$1\" in", 1))
+	start := time.Now()
+	e.must("done", "a", "--project", "demo")
+	if took := time.Since(start); !ended(proc.Process.Pid) || took > 4*time.Second {
+		t.Fatalf("returned after %s, ended: %v", took, ended(proc.Process.Pid))
+	}
+}
+
 func TestRemoveWorktree(t *testing.T) {
 	e := setup(t, "ok")
 	wt := e.gitRepo()

@@ -142,11 +142,10 @@ func finishThread(p *Project, t *Thread, notes []string, force bool) error {
 	if err := closeTab(tab); err != nil {
 		return errors.Join(err, p.setDone(t.SessionID, nil))
 	}
-	// Its worktree counts as in use until the session has really ended.
-	for deadline := time.Now().Add(registerTimeout / 6); time.Now().Before(deadline); time.Sleep(pollEvery / 5) {
-		if live, err := liveSessions(); err != nil || live[t.SessionID].PID == 0 {
-			break
-		}
+	// Its worktree stays locked until the process has ended, which can be a
+	// few seconds after the session leaves the registry.
+	for deadline := time.Now().Add(registerTimeout / 2); !ended(s.PID) && time.Now().Before(deadline); {
+		time.Sleep(pollEvery / 5)
 	}
 	return nil
 }
@@ -277,13 +276,15 @@ func inside(path, dir string) bool {
 // lock can outlive the session, for example when its tab is closed.
 var claudeLockRE = regexp.MustCompile(`^claude .*\(pid (\d+)\b`)
 
+func ended(pid int) bool { return errors.Is(syscall.Kill(pid, 0), syscall.ESRCH) }
+
 func lockEnded(reason string, ownPID int) bool {
 	m := claudeLockRE.FindStringSubmatch(reason)
 	if m == nil {
 		return false
 	}
 	pid, err := strconv.Atoi(m[1])
-	return err == nil && pid > 0 && (pid == ownPID || errors.Is(syscall.Kill(pid, 0), syscall.ESRCH))
+	return err == nil && pid > 0 && (pid == ownPID || ended(pid))
 }
 
 // inspectWorktree lists what deleting a worktree would lose, and every reason
